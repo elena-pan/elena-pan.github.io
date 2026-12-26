@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elena Pan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --card:#fbf8f1; --ink:#211d16; --muted:#554d3d;
+    --bronze:#a1622d; --gold:#e9c48a; --line:#e9e1cf;
+    --sans:"Josefin Sans","Century Gothic",Futura,"Segoe UI",sans-serif;
+    --display:"Josefin Sans","Century Gothic",Futura,"Segoe UI",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); color:var(--ink); overflow:hidden;
+    background:#dbc5a0; /* solid warm tan, no texture */
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;perspective:1500px}
+  .wrap{
+    width:min(500px,88vw); aspect-ratio:1.75;
+    container-type:inline-size;
+  }
+  .card3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;cursor:pointer}
+  .card3d.flipped{transform:rotateY(180deg)}
+  .card3d:focus,a:focus{outline:none}
+  .face{
+    position:absolute;inset:0;border-radius:0;overflow:hidden;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border:1px solid var(--line);
+    /* Directional shadow on the face itself (no filter on the 3D wrapper, which causes
+       stray seam lines in Firefox on repaint): tight contact + longer cast down-right. */
+    box-shadow:5px 7px 5px rgba(60,42,18,.30), 24px 36px 30px rgba(60,42,18,.18);
+    /* ~12mm inset on a 90mm card: well above the 5-6mm minimum, content well under 60% of the face */
+    padding:15cqw 13cqw 13cqw;
+    display:flex;flex-direction:column;
+  }
+
+  /* ---------- FRONT: one flush-left axis, three type sizes, generous leading ---------- */
+  .face.front{background:var(--card);flex-direction:row;align-items:center;text-align:left}
+  .front .name{
+    font-family:var(--display);
+    font-size:8.5cqw; line-height:1.06;font-weight:600;
+    letter-spacing:.05em;text-transform:uppercase;color:var(--ink);
+  }
+  .front .vrule{width:3px;height:18cqw;flex:none;background:var(--bronze);margin:0 8cqw}
+  .front nav.links{display:flex;flex-direction:column;align-items:flex-start}
+  .front nav.links a{
+    color:var(--muted);text-decoration:none;
+    font-size:3cqw; /* Josefin runs small, sized up slightly; hierarchy ratio name:links ≈ 2.7:1 */ font-weight:400;letter-spacing:.02em;line-height:1.6;
+    transition:color .35s ease;
+  }
+  .front nav.links a:hover{color:var(--bronze)}
+  .front nav.links a:focus-visible{color:var(--bronze)}
+
+  /* ---------- BACK: solid black, centred format (deliberately unlike the front) ---------- */
+  .face.back{
+    transform:rotateY(180deg);color:#fff;border-color:#2a251c;background:#151310;
+    align-items:flex-start;text-align:left;
+  }
+  .back .label{
+    font-family:var(--display);
+    font-size:7.5cqw;line-height:1.1;font-weight:600;letter-spacing:.12em;
+    text-transform:uppercase;color:#fff;
+  }
+  .back .rule{width:8cqw;height:3px;flex:none;background:var(--bronze);border-radius:2px;margin-top:3cqw}
+  .back nav.gamelinks{margin-top:4.5cqw;display:flex;flex-direction:column;align-items:flex-start}
+  .back nav.gamelinks a{
+    color:rgba(255,255,255,.85);text-decoration:none;font-size:3cqw;font-weight:400;letter-spacing:.02em;line-height:1.6;white-space:nowrap;
+    transition:color .35s ease;
+  }
+  .back nav.gamelinks a:hover{color:var(--gold)}
+  .back nav.gamelinks a:focus-visible{color:var(--gold)}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease;z-index:99}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="wrap" id="wrap">
+      <div class="card3d" id="card" role="button" tabindex="0" aria-pressed="false"
+           aria-label="Business card, front. Activate to flip it over to the play links.">
+        <section class="face front" aria-label="Front of card">
+          <p class="name">Elena<br>Pan</p>
+          <div class="vrule" aria-hidden="true"></div>
+          <nav class="links" aria-label="Links">
+            <a href="https://github.com/elena-pan" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/elena-pan/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://elena-pan.github.io/resume.pdf" target="_blank" rel="noopener noreferrer">Resume</a>
+          </nav>
+        </section>
+
+        <section class="face back" aria-label="Back of card">
+          <p class="label">Play</p>
+          <div class="rule" aria-hidden="true"></div>
+          <nav class="gamelinks" aria-label="Games">
+            <a href="monopoly/">Monopoly</a>
+            <a href="mousetrap/">MouseTrap</a>
+          </nav>
+        </section>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const card = document.getElementById('card');
+  const faces = card.querySelectorAll('.face');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const baseShadow = '5px 7px 5px rgba(60,42,18,.30), 24px 36px 30px rgba(60,42,18,.18)';
+  const liftShadow = '9px 16px 10px rgba(60,42,18,.22), 30px 44px 36px rgba(60,42,18,.14)';
+  const frontLabel = 'Business card, front. Activate to flip it over to the play links.';
+  const backLabel = 'Business card, back, showing play links. Activate to flip it back to the front.';
+  let rotation = 0, animating = false;
+
+  function flip(){
+    if(animating) return;
+    const wasFlipped = card.classList.contains('flipped');
+    if(reduceMotion.matches){
+      card.classList.toggle('flipped', !wasFlipped);
+      rotation = !wasFlipped ? 180 : 0;
+      card.setAttribute('aria-pressed', String(!wasFlipped));
+      card.setAttribute('aria-label', !wasFlipped ? backLabel : frontLabel);
+      return;
+    }
+    animating = true;
+    const from = rotation, to = rotation + 180;
+    rotation = to;
+    const T = (x, y, ry, rx, rz, s) =>
+      `translate3d(${x}px,${y}px,0) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${s})`;
+    const anim = card.animate([
+      { transform: T(0, 0, from, 0, 0, 1), offset: 0, easing: 'cubic-bezier(.5,0,.2,1)' },
+      { transform: T(1, -4, from + 18, -2, .6, 1.01), offset: .18, easing: 'cubic-bezier(.3,.7,.3,1)' },
+      { transform: T(5, -12, from + 90, -4, -.9, 1.03), offset: .5, easing: 'cubic-bezier(.25,.8,.35,1)' },
+      { transform: T(2, -4, from + 162, -1.5, .5, 1.01), offset: .8, easing: 'cubic-bezier(.3,1.4,.4,1)' },
+      { transform: T(0, 0, to + 2, 0, 0, 1), offset: .93 },
+      { transform: T(0, 0, to, 0, 0, 1), offset: 1 }
+    ], { duration: 950, easing: 'ease-in-out' });
+    faces.forEach(f => f.animate([
+      { boxShadow: baseShadow, offset: 0 },
+      { boxShadow: liftShadow, offset: .5 },
+      { boxShadow: baseShadow, offset: 1 }
+    ], { duration: 950, easing: 'ease-in-out' }));
+    anim.onfinish = () => {
+      const nowFlipped = (((to % 360) + 360) % 360) === 180;
+      card.classList.toggle('flipped', nowFlipped);
+      anim.cancel();
+      animating = false;
+      card.setAttribute('aria-pressed', String(nowFlipped));
+      card.setAttribute('aria-label', nowFlipped ? backLabel : frontLabel);
+    };
+  }
+  card.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', e => e.stopPropagation());
+  });
+  card.addEventListener('click', flip);
+  // Space flips from anywhere on the page, no focus required. Enter never flips.
+  addEventListener('keydown', e => {
+    if(e.key !== ' ') return;
+    const active = document.activeElement;
+    if(active && active.closest &&
+       active.closest('button, input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    flip();
+  });
+</script>
+  <div id="fade" aria-hidden="true"></div>
+<script>
+  const fade = document.getElementById('fade');
+  addEventListener('pageshow', () => {
+    fade.style.transition = 'none';
+    fade.style.opacity = '0';
+    requestAnimationFrame(() => { fade.style.transition = ''; });
+  });
+  document.querySelectorAll('.gamelinks a').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){ location.href = a.href; return; }
+      fade.style.opacity = '1';
+      setTimeout(() => { location.href = a.href; }, 470);
+    });
+  });
+</script>
+</body>
+</html>
